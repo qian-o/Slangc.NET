@@ -1,6 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
+﻿using System.Runtime.InteropServices;
 
 namespace Slangc.NET;
 
@@ -68,9 +66,12 @@ public static unsafe class SlangCompiler
     /// <exception cref="Exception">Thrown when compilation fails, with the Slang diagnostic messages as the exception message.</exception>
     public static byte[] Compile(params ReadOnlySpan<string> args)
     {
+        using SlangDiagnosticContext diagnostics = new();
         using SlangCompileRequest request = session.Value!.CreateCompileRequest();
 
-        Compile(request, args);
+        diagnostics.Register(request);
+
+        Compile(request, args, diagnostics);
 
         return request.GetResult();
     }
@@ -84,9 +85,12 @@ public static unsafe class SlangCompiler
     /// <exception cref="Exception">Thrown when compilation fails, with the Slang diagnostic messages as the exception message.</exception>
     public static byte[] CompileWithReflection(ReadOnlySpan<string> args, out SlangReflection reflection)
     {
+        using SlangDiagnosticContext diagnostics = new();
         using SlangCompileRequest request = session.Value!.CreateCompileRequest();
 
-        Compile(request, args);
+        diagnostics.Register(request);
+
+        Compile(request, args, diagnostics);
 
         reflection = new(request.Handle);
 
@@ -148,33 +152,18 @@ public static unsafe class SlangCompiler
     /// </summary>
     /// <param name="request">The compile request to use for compilation.</param>
     /// <param name="args">Command line arguments to pass to the compiler.</param>
+    /// <param name="diagnostics">The diagnostic context used to collect compiler messages.</param>
     /// <exception cref="Exception">Thrown when command line processing or compilation fails.</exception>
-    private static void Compile(SlangCompileRequest request, ReadOnlySpan<string> args)
+    private static void Compile(SlangCompileRequest request, ReadOnlySpan<string> args, SlangDiagnosticContext diagnostics)
     {
-        StringBuilder stringBuilder = new();
-
-        request.SetDiagnosticCallback(&DiagnosticCallback, &stringBuilder);
-
         if (request.ProcessCommandLineArguments(args) is not 0)
         {
-            throw new Exception(stringBuilder.ToString());
+            throw new Exception(diagnostics.ToString());
         }
 
         if (request.Compile() is not 0)
         {
-            throw new Exception(stringBuilder.ToString());
+            throw new Exception(diagnostics.ToString());
         }
-    }
-
-    /// <summary>
-    /// Callback function for receiving diagnostic messages from the Slang compiler.
-    /// Appends diagnostic messages to the StringBuilder stored in userData.
-    /// </summary>
-    /// <param name="message">Pointer to the diagnostic message string from Slang</param>
-    /// <param name="userData">Pointer to user data (StringBuilder*)</param>
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void DiagnosticCallback(byte* message, void* userData)
-    {
-        (*(StringBuilder*)userData).Append(Marshal.PtrToStringUTF8((nint)message) ?? "");
     }
 }
