@@ -68,18 +68,11 @@ public unsafe partial class SlangReflection
             return;
         }
 
-        SlangBlob* outBlob = null;
-        if (spReflection_ToJson(reflection, request, &outBlob) is not 0 || outBlob == null)
+        SlangBlob* outBlob;
+        if (spReflection_ToJson(reflection, request, &outBlob) is 0)
         {
-            return;
-        }
+            Json = Marshal.PtrToStringUTF8((nint)outBlob->GetBufferPointer(), (int)outBlob->GetBufferSize()) ?? "";
 
-        try
-        {
-            Json = Marshal.PtrToStringUTF8((nint)outBlob->GetBufferPointer(), checked((int)outBlob->GetBufferSize()));
-        }
-        finally
-        {
             outBlob->Release();
         }
 
