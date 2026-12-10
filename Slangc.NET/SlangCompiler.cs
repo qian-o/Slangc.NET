@@ -1,6 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Text;
+﻿using System.Runtime.InteropServices;
 
 namespace Slangc.NET;
 
@@ -151,30 +149,14 @@ public static unsafe class SlangCompiler
     /// <exception cref="Exception">Thrown when command line processing or compilation fails.</exception>
     private static void Compile(SlangCompileRequest request, ReadOnlySpan<string> args)
     {
-        StringBuilder stringBuilder = new();
-
-        request.SetDiagnosticCallback(&DiagnosticCallback, &stringBuilder);
-
         if (request.ProcessCommandLineArguments(args) is not 0)
         {
-            throw new Exception(stringBuilder.ToString());
+            throw new Exception(request.GetDiagnosticOutput());
         }
 
         if (request.Compile() is not 0)
         {
-            throw new Exception(stringBuilder.ToString());
+            throw new Exception(request.GetDiagnosticOutput());
         }
-    }
-
-    /// <summary>
-    /// Callback function for receiving diagnostic messages from the Slang compiler.
-    /// Appends diagnostic messages to the StringBuilder stored in userData.
-    /// </summary>
-    /// <param name="message">Pointer to the diagnostic message string from Slang</param>
-    /// <param name="userData">Pointer to user data (StringBuilder*)</param>
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static void DiagnosticCallback(byte* message, void* userData)
-    {
-        (*(StringBuilder*)userData).Append(Marshal.PtrToStringUTF8((nint)message) ?? "");
     }
 }
