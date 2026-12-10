@@ -66,12 +66,9 @@ public static unsafe class SlangCompiler
     /// <exception cref="Exception">Thrown when compilation fails, with the Slang diagnostic messages as the exception message.</exception>
     public static byte[] Compile(params ReadOnlySpan<string> args)
     {
-        using SlangDiagnosticContext diagnostics = new();
         using SlangCompileRequest request = session.Value!.CreateCompileRequest();
 
-        diagnostics.Register(request);
-
-        Compile(request, args, diagnostics);
+        Compile(request, args);
 
         return request.GetResult();
     }
@@ -85,12 +82,9 @@ public static unsafe class SlangCompiler
     /// <exception cref="Exception">Thrown when compilation fails, with the Slang diagnostic messages as the exception message.</exception>
     public static byte[] CompileWithReflection(ReadOnlySpan<string> args, out SlangReflection reflection)
     {
-        using SlangDiagnosticContext diagnostics = new();
         using SlangCompileRequest request = session.Value!.CreateCompileRequest();
 
-        diagnostics.Register(request);
-
-        Compile(request, args, diagnostics);
+        Compile(request, args);
 
         reflection = new(request.Handle);
 
@@ -152,18 +146,17 @@ public static unsafe class SlangCompiler
     /// </summary>
     /// <param name="request">The compile request to use for compilation.</param>
     /// <param name="args">Command line arguments to pass to the compiler.</param>
-    /// <param name="diagnostics">The diagnostic context used to collect compiler messages.</param>
     /// <exception cref="Exception">Thrown when command line processing or compilation fails.</exception>
-    private static void Compile(SlangCompileRequest request, ReadOnlySpan<string> args, SlangDiagnosticContext diagnostics)
+    private static void Compile(SlangCompileRequest request, ReadOnlySpan<string> args)
     {
         if (request.ProcessCommandLineArguments(args) is not 0)
         {
-            throw new Exception(diagnostics.ToString());
+            throw new Exception(request.GetDiagnosticOutput());
         }
 
         if (request.Compile() is not 0)
         {
-            throw new Exception(diagnostics.ToString());
+            throw new Exception(request.GetDiagnosticOutput());
         }
     }
 }
