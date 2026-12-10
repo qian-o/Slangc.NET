@@ -34,4 +34,15 @@ public unsafe struct SlangBlob
 
         return ((delegate* unmanaged[Stdcall]<SlangBlob*, nuint>)@this->LpVtbl[4])(@this);
     }
-};
+
+    /// <summary>
+    /// Releases a reference to the native Slang blob.
+    /// </summary>
+    /// <returns>The remaining reference count.</returns>
+    public readonly uint Release()
+    {
+        SlangBlob* @this = (SlangBlob*)Unsafe.AsPointer(ref Unsafe.AsRef(in this));
+
+        return ((delegate* unmanaged[Stdcall]<SlangBlob*, uint>)@this->LpVtbl[2])(@this);
+    }
+}

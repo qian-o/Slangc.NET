@@ -68,15 +68,22 @@ public unsafe partial class SlangReflection
             return;
         }
 
-        SlangBlob* outBlob;
-        if (spReflection_ToJson(reflection, request, &outBlob) is not 0)
+        SlangBlob* outBlob = null;
+        if (spReflection_ToJson(reflection, request, &outBlob) is not 0 || outBlob == null)
         {
             return;
         }
 
-        uint[][] threadGroupSizes = GetThreadGroupSizes(reflection);
+        try
+        {
+            Json = Marshal.PtrToStringUTF8((nint)outBlob->GetBufferPointer(), checked((int)outBlob->GetBufferSize()));
+        }
+        finally
+        {
+            outBlob->Release();
+        }
 
-        Json = Marshal.PtrToStringUTF8((nint)outBlob->GetBufferPointer(), (int)outBlob->GetBufferSize()) ?? "";
+        uint[][] threadGroupSizes = GetThreadGroupSizes(reflection);
 
         deserialized = new(() =>
         {
